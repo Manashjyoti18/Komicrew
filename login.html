@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Outfit:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="assets/css/panelpulse.css" />
+  <link rel="stylesheet" href="assets/css/panelpulse.css?v=2.5.0" />
 </head>
 <body class="auth-page-body">
 
@@ -185,6 +185,11 @@
 
   discordBtn?.addEventListener('click', () => {
     showToast('Discord sign-in coming soon! Please use email login.', 'info');
+  });
+
+  document.getElementById('auth-forgot-link')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    showToast('Please contact support@studiodraft.space to reset your password.', 'info');
   });
 })();
 </script>

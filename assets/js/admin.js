@@ -744,22 +744,36 @@
     qs('#admin-refresh-uploads-btn')?.addEventListener('click', fetchUploadsGallery);
   }
 
-  // Auth Guard
-  function checkAdminAuth() {
+  // Auth Guard (local flag + server-side session verification)
+  async function verifyAdminSession() {
     const isAuth = localStorage.getItem('pp_admin_auth') === 'true';
     if (!isAuth) {
       window.location.href = 'admin_login.html';
       return false;
     }
-    return true;
+    try {
+      const res = await fetch('api/auth.php?action=me');
+      const data = await res.json();
+      if (!data.success || !data.user || data.user.role !== 'admin') {
+        localStorage.removeItem('pp_admin_auth');
+        window.location.href = 'admin_login.html';
+        return false;
+      }
+      return true;
+    } catch {
+      return isAuth;
+    }
   }
 
-  function init() {
-    if (!checkAdminAuth()) return;
+  async function init() {
+    const ok = await verifyAdminSession();
+    if (!ok) return;
     initTheme();
 
-    qs('#admin-logout-btn')?.addEventListener('click', () => {
+    qs('#admin-logout-btn')?.addEventListener('click', async () => {
+      try { await fetch('api/auth.php?action=logout'); } catch {}
       localStorage.removeItem('pp_admin_auth');
+      localStorage.removeItem('pp_user');
       showToast('Signed out of Operations HQ.', 'info');
       setTimeout(() => { window.location.href = 'admin_login.html'; }, 600);
     });

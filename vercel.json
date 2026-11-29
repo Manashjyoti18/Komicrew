@@ -1,5 +1,10 @@
 {
   "rewrites": [
-    { "source": "/api/auth.php", "destination": "/api/v_auth" }
+    { "source": "/api/auth.php", "destination": "/api/v_auth" },
+    { "source": "/api/comics.php", "destination": "/api/v_comics" },
+    { "source": "/api/reactions.php", "destination": "/api/v_reactions" },
+    { "source": "/api/generate.php", "destination": "/api/v_generate" },
+    { "source": "/api/publish.php", "destination": "/api/v_publish" },
+    { "source": "/api/admin.php", "destination": "/api/v_admin" }
   ]
 }

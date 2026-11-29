@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Outfit:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" />
-  <link rel="stylesheet" href="assets/css/panelpulse.css" />
+  <link rel="stylesheet" href="assets/css/panelpulse.css?v=2.5.0" />
 </head>
 <body class="auth-page-body" style="background: radial-gradient(circle at center, #1a1e2b 0%, #0a0c12 100%);">
 
@@ -32,27 +32,16 @@
     <p class="auth-card-subtitle">Restricted to authorized Komicrew administrators.</p>
   </header>
 
-  <!-- Quick Admin Credential Helper Card -->
-  <div class="demo-account-banner" style="border-color: var(--pop-purple); background: rgba(139, 92, 246, 0.12); flex-direction: column; align-items: flex-start; gap: 6px;">
-    <span class="demo-banner-label" style="color: var(--pop-purple-lite);">🔐 ADMIN CREDENTIALS:</span>
-    <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.4;">
-      <strong>User:</strong> <code>admin</code> &middot; <strong>Pass:</strong> <code>AdminPassword2026!</code>
-    </div>
-    <button type="button" class="btn btn--sm btn--coral demo-login-pill" id="admin-autofill-btn" style="align-self: flex-end; margin-top: 4px;">
-      ⚡ One-Click Admin Sign In
-    </button>
-  </div>
-
   <form id="admin-login-form" class="standalone-auth-form" novalidate>
     <div class="studio-form-group">
       <label class="studio-label" for="admin-user-input">Admin Username or Email</label>
-      <input type="text" id="admin-user-input" name="login" class="studio-input" placeholder="admin" value="admin" required autocomplete="username" />
+      <input type="text" id="admin-user-input" name="login" class="studio-input" placeholder="Enter admin username or email" required autocomplete="username" />
     </div>
 
     <div class="studio-form-group">
       <label class="studio-label" for="admin-pass-input">Security Password</label>
       <div class="password-input-wrap">
-        <input type="password" id="admin-pass-input" name="password" class="studio-input" placeholder="••••••••" value="AdminPassword2026!" required autocomplete="current-password" />
+        <input type="password" id="admin-pass-input" name="password" class="studio-input" placeholder="••••••••" required autocomplete="current-password" />
         <button type="button" class="password-toggle-btn" id="admin-pass-toggle-btn" aria-label="Toggle password visibility">👁️</button>
       </div>
     </div>
@@ -111,25 +100,19 @@
         showToast(data.error || 'Access denied: Invalid administrator credentials.', 'error');
       }
     } catch (e) {
-      if (login === 'admin' && (password === 'AdminPassword2026!' || password === 'admin')) {
-        localStorage.setItem('pp_admin_auth', 'true');
-        showToast('Admin access granted! Redirecting… 🛡️', 'success');
-        setTimeout(() => { window.location.href = 'admin.html'; }, 800);
-      } else {
-        showToast('Access denied: Invalid administrator credentials.', 'error');
-      }
+      showToast('Server unavailable. Please try again later.', 'error');
     }
   }
 
   form?.addEventListener('submit', (e) => {
     e.preventDefault();
-    authenticateAdmin(userInput.value.trim(), passInput.value);
-  });
-
-  autofillBtn?.addEventListener('click', () => {
-    userInput.value = 'admin';
-    passInput.value = 'AdminPassword2026!';
-    authenticateAdmin('admin', 'AdminPassword2026!');
+    const login = userInput.value.trim();
+    const password = passInput.value;
+    if (!login || !password) {
+      showToast('Please enter admin username and password.', 'error');
+      return;
+    }
+    authenticateAdmin(login, password);
   });
 })();
 </script>

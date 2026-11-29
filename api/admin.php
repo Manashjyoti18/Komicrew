@@ -15,6 +15,14 @@ declare(strict_types=1);
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/db.php';
 
+@session_start();
+
+// Enforce server-side administrator authentication
+$isAdminSession = !empty($_SESSION['is_admin']) || (($_SESSION['user']['role'] ?? '') === 'admin');
+if (!$isAdminSession) {
+    jsonError('Unauthorized: Administrator authentication required.', 403);
+}
+
 $action = $_GET['action'] ?? ($_POST['action'] ?? 'stats');
 $pdo    = DB::connect();
 

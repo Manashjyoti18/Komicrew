@@ -54,6 +54,24 @@ function verifyPassword(password, stored) {
   return crypto.timingSafeEqual(derived, keyBuf);
 }
 
+const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'AdminPassword2026!';
+let cachedAdminRecord = null;
+function getDefaultAdmin() {
+  if (!cachedAdminRecord) {
+    cachedAdminRecord = {
+      id: 1,
+      username: 'admin',
+      email: 'admin@komicrew.app',
+      password_hash: hashPassword(DEFAULT_ADMIN_PASSWORD),
+      role: 'admin',
+      tier: 'Superadmin',
+      avatar_url: 'assets/img/avatar-user.jpg',
+      bio: 'Komicrew Lead Operations Administrator',
+    };
+  }
+  return cachedAdminRecord;
+}
+
 function loadUsers(req) {
   let fileUsers = [];
   try {
@@ -65,15 +83,17 @@ function loadUsers(req) {
     fileUsers = [];
   }
 
+  const byEmail = new Map();
+  const admin = getDefaultAdmin();
+  byEmail.set(admin.email.toLowerCase(), admin);
+  for (const u of fileUsers) byEmail.set(String(u.email).toLowerCase(), u);
+
   const cookies = parseCookies(req);
   const vaultUsers = verifyData(cookies.komicrew_vault);
   if (Array.isArray(vaultUsers)) {
-    const byEmail = new Map();
-    for (const u of fileUsers) byEmail.set(String(u.email).toLowerCase(), u);
     for (const u of vaultUsers) byEmail.set(String(u.email).toLowerCase(), u);
-    return Array.from(byEmail.values());
   }
-  return fileUsers;
+  return Array.from(byEmail.values());
 }
 
 function saveUsers(users, resCookies) {
