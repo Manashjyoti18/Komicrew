@@ -9,7 +9,43 @@ declare(strict_types=1);
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/db.php';
 
-session_start();
+@session_start();
+
+// Signed stateless cookie helpers so auth persists on both PHP sessions and serverless runtimes
+function authSecret(): string {
+    return getenv('AUTH_SECRET') ?: 'komicrew_hmac_key_2026_v1';
+}
+
+function setAuthCookie(array $user): void {
+    $payload = base64_encode(json_encode($user));
+    $sig = hash_hmac('sha256', $payload, authSecret());
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    setcookie('komicrew_auth', $payload . '.' . $sig, [
+        'expires'  => time() + 86400 * 30,
+        'path'     => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure'   => $isHttps,
+    ]);
+}
+
+function getAuthFromCookie(): ?array {
+    $raw = $_COOKIE['komicrew_auth'] ?? '';
+    if (!$raw || !str_contains($raw, '.')) return null;
+    [$payload, $sig] = explode('.', $raw, 2);
+    if (!hash_equals(hash_hmac('sha256', $payload, authSecret()), $sig)) return null;
+    $decoded = json_decode(base64_decode($payload), true);
+    return is_array($decoded) ? $decoded : null;
+}
+
+function clearAuthCookie(): void {
+    setcookie('komicrew_auth', '', [
+        'expires'  => time() - 3600,
+        'path'     => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
 
 $action = $_GET['action'] ?? ($_POST['action'] ?? 'me');
 $input  = getJsonInput();
@@ -17,8 +53,10 @@ $pdo    = DB::connect();
 
 // 1. Session Check
 if ($action === 'me') {
-    if (isset($_SESSION['user'])) {
-        jsonSuccess(['user' => $_SESSION['user']]);
+    $sessionUser = $_SESSION['user'] ?? getAuthFromCookie();
+    if ($sessionUser) {
+        $_SESSION['user'] = $sessionUser;
+        jsonSuccess(['user' => $sessionUser]);
     } else {
         jsonSuccess(['user' => null]);
     }
@@ -62,6 +100,7 @@ if ($action === 'login') {
 
                 $_SESSION['user'] = $userProfile;
                 $_SESSION['is_admin'] = ($userProfile['role'] === 'admin');
+                setAuthCookie($userProfile);
 
                 jsonSuccess([
                     'user'     => $userProfile,
@@ -137,6 +176,7 @@ if ($action === 'signup') {
 
         $_SESSION['user'] = $newUser;
         $_SESSION['is_admin'] = ($role === 'admin');
+        setAuthCookie($newUser);
 
         jsonSuccess([
             'user'  => $newUser,
@@ -150,14 +190,15 @@ if ($action === 'signup') {
 // 4. Logout
 if ($action === 'logout') {
     $_SESSION = [];
+    clearAuthCookie();
     if (ini_get("session.use_cookies")) {
         $params = session_get_cookie_params();
-        setcookie(session_name(), '', time() - 42000,
+        @setcookie(session_name(), '', time() - 42000,
             $params["path"], $params["domain"],
             $params["secure"], $params["httponly"]
         );
     }
-    session_destroy();
+    @session_destroy();
     jsonSuccess([], "Signed out successfully.");
 }
 

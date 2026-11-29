@@ -19,8 +19,20 @@ class DB {
 
         $dbName = 'komicrew';
 
-        // 1. Candidate MySQL connection configurations (MAMP & XAMPP auto-detection)
-        $mysqlConfigs = [
+        // 1. Candidate MySQL connection configurations (Environment vars first, then MAMP & XAMPP)
+        $mysqlConfigs = [];
+        $envHost = getenv('DB_HOST') ?: ($_ENV['DB_HOST'] ?? '');
+        if (!empty($envHost)) {
+            $mysqlConfigs[] = [
+                'host'     => $envHost,
+                'port'     => getenv('DB_PORT') ?: ($_ENV['DB_PORT'] ?? '3306'),
+                'user'     => getenv('DB_USER') ?: ($_ENV['DB_USER'] ?? 'root'),
+                'password' => getenv('DB_PASS') ?: (getenv('DB_PASSWORD') ?: ($_ENV['DB_PASS'] ?? '')),
+                'dbname'   => getenv('DB_NAME') ?: ($_ENV['DB_NAME'] ?? $dbName),
+                'socket'   => '',
+            ];
+        }
+        $mysqlConfigs = array_merge($mysqlConfigs, [
             // MAMP default (port 8889, user: root, pass: root)
             ['host' => '127.0.0.1', 'port' => '8889', 'user' => 'root', 'password' => 'root', 'socket' => ''],
             // MAMP unix socket
@@ -29,10 +41,11 @@ class DB {
             ['host' => '127.0.0.1', 'port' => '3306', 'user' => 'root', 'password' => '', 'socket' => ''],
             // Standard MySQL with root password (port 3306)
             ['host' => '127.0.0.1', 'port' => '3306', 'user' => 'root', 'password' => 'root', 'socket' => ''],
-        ];
+        ]);
 
         foreach ($mysqlConfigs as $cfg) {
             try {
+                $targetDb = $cfg['dbname'] ?? $dbName;
                 $hasSocket = !empty($cfg['socket']) && file_exists($cfg['socket']);
                 $initDsn = $hasSocket
                     ? "mysql:unix_socket={$cfg['socket']};charset=utf8mb4"
@@ -42,11 +55,11 @@ class DB {
                     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                     PDO::ATTR_TIMEOUT => 2,
                 ]);
-                $initPdo->exec("CREATE DATABASE IF NOT EXISTS `{$dbName}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+                $initPdo->exec("CREATE DATABASE IF NOT EXISTS `{$targetDb}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 
                 $dsn = $hasSocket
-                    ? "mysql:unix_socket={$cfg['socket']};dbname={$dbName};charset=utf8mb4"
-                    : "mysql:host={$cfg['host']};port={$cfg['port']};dbname={$dbName};charset=utf8mb4";
+                    ? "mysql:unix_socket={$cfg['socket']};dbname={$targetDb};charset=utf8mb4"
+                    : "mysql:host={$cfg['host']};port={$cfg['port']};dbname={$targetDb};charset=utf8mb4";
 
                 self::$pdo = new PDO($dsn, $cfg['user'], $cfg['password'], [
                     PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
@@ -61,12 +74,15 @@ class DB {
             }
         }
 
-        // 2. Fallback: Embedded SQLite
+        // 2. Fallback: Embedded SQLite (use project data/ if writable, otherwise /tmp for serverless)
         $sqliteDir = __DIR__ . '/../data';
         if (!is_dir($sqliteDir)) {
             @mkdir($sqliteDir, 0777, true);
         }
-        $sqlitePath = $sqliteDir . '/comicsense.sqlite';
+        if (!is_dir($sqliteDir) || !is_writable($sqliteDir)) {
+            $sqliteDir = sys_get_temp_dir();
+        }
+        $sqlitePath = rtrim($sqliteDir, '/') . '/comicsense.sqlite';
         self::$pdo = new PDO("sqlite:{$sqlitePath}", null, null, [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
