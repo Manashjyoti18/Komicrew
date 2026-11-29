@@ -3534,6 +3534,10 @@ CAPTAIN AMERICA: "For liberty and freedom! Keep moving forward, Bucky!"`
         `;
       }
     }
+
+    if (typeof renderReadingResumeBanner === 'function') {
+      renderReadingResumeBanner();
+    }
   }
 
   function initAuth() {
@@ -4011,8 +4015,15 @@ CAPTAIN AMERICA: "For liberty and freedom! Keep moving forward, Bucky!"`
   /* ═══════════════════════════════════════════════
      32. AUTO-RESUME READING PROGRESS TRACKER
   ═══════════════════════════════════════════════ */
+  function getReadingProgressKey() {
+    if (!state.currentUser) return null;
+    const uid = state.currentUser.id || state.currentUser.username || state.currentUser.email;
+    return uid ? `komicrew_reading_progress_${String(uid).toLowerCase()}` : null;
+  }
+
   function saveReadingProgress() {
-    if (!state.readerComicId) return;
+    const key = getReadingProgressKey();
+    if (!key || !state.readerComicId) return;
     const comic = (state.comicsCatalog || []).find(c => (c.slug || c.id) === state.readerComicId);
     const title = comic?.title || (state.readerComicId.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()));
     const coverUrl = comic?.cover_url || 'assets/img/cover-placeholder.png';
@@ -4025,22 +4036,30 @@ CAPTAIN AMERICA: "For liberty and freedom! Keep moving forward, Bucky!"`
       timestamp: Date.now()
     };
     try {
-      localStorage.setItem('komicrew_reading_progress', JSON.stringify(progress));
+      localStorage.setItem(key, JSON.stringify(progress));
     } catch (e) { /* ignore */ }
   }
 
   function renderReadingResumeBanner() {
     const banner = qs('#reading-resume-banner');
     if (!banner) return;
-    const stored = localStorage.getItem('komicrew_reading_progress');
+    const key = getReadingProgressKey();
+    if (!key) {
+      banner.setAttribute('hidden', '');
+      banner.style.display = 'none';
+      return;
+    }
+    const stored = localStorage.getItem(key);
     if (!stored) {
       banner.setAttribute('hidden', '');
+      banner.style.display = 'none';
       return;
     }
     try {
       const p = JSON.parse(stored);
       if (!p || !p.comicId) {
         banner.setAttribute('hidden', '');
+        banner.style.display = 'none';
         return;
       }
       const thumb = qs('#resume-banner-thumb');
@@ -4048,8 +4067,10 @@ CAPTAIN AMERICA: "For liberty and freedom! Keep moving forward, Bucky!"`
       if (thumb && p.coverUrl) thumb.src = p.coverUrl;
       if (titleEl) titleEl.innerHTML = `${escapeHtml(p.title)} &middot; <strong>Ch. ${p.chapter}</strong> &middot; Page ${p.page}`;
       banner.removeAttribute('hidden');
+      banner.style.display = '';
     } catch (err) {
       banner.setAttribute('hidden', '');
+      banner.style.display = 'none';
     }
   }
 
@@ -4058,7 +4079,9 @@ CAPTAIN AMERICA: "For liberty and freedom! Keep moving forward, Bucky!"`
     if (!banner) return;
 
     qs('#resume-banner-btn')?.addEventListener('click', () => {
-      const stored = localStorage.getItem('komicrew_reading_progress');
+      const key = getReadingProgressKey();
+      if (!key) return;
+      const stored = localStorage.getItem(key);
       if (stored) {
         try {
           const p = JSON.parse(stored);

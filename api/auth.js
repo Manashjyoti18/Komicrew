@@ -102,10 +102,12 @@ function publicProfile(u) {
 }
 
 function sendJson(res, status, data, cookies = []) {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
   if (cookies.length > 0) {
     res.setHeader('Set-Cookie', cookies);
   }
-  res.status(status).json(data);
+  res.end(JSON.stringify(data));
 }
 
 async function readBody(req) {
@@ -123,9 +125,10 @@ async function readBody(req) {
 }
 
 module.exports = async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const action = url.searchParams.get('action') || 'me';
-  const cookies = parseCookies(req);
+  try {
+    const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    const action = url.searchParams.get('action') || 'me';
+    const cookies = parseCookies(req);
 
   // 1. Session Check
   if (action === 'me') {
@@ -260,4 +263,7 @@ module.exports = async (req, res) => {
   }
 
   return sendJson(res, 400, { success: false, error: 'Invalid auth action.', code: 400 });
+  } catch (err) {
+    return sendJson(res, 500, { success: false, error: err?.message || 'Internal server error', code: 500 });
+  }
 };
