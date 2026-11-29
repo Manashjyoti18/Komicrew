@@ -217,6 +217,13 @@
   function initTheme() {
     document.documentElement.setAttribute('data-theme', state.theme);
     const btn = qs('#theme-toggle');
+    const drawerLabel = qs('#mobile-drawer-theme-label');
+    const syncThemeLabel = () => {
+      if (drawerLabel) {
+        drawerLabel.textContent = state.theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+      }
+    };
+    syncThemeLabel();
     if (!btn) return;
     btn.setAttribute('aria-pressed', state.theme === 'light');
     btn.addEventListener('click', () => {
@@ -224,6 +231,7 @@
       document.documentElement.setAttribute('data-theme', state.theme);
       localStorage.setItem('pp_theme', state.theme);
       btn.setAttribute('aria-pressed', state.theme === 'light');
+      syncThemeLabel();
       showToast(`Switched to ${state.theme} mode`, 'info', 2000);
     });
   }
@@ -3466,6 +3474,8 @@ CAPTAIN AMERICA: "For liberty and freedom! Keep moving forward, Bucky!"`
     const userTier = qs('#header-user-tier');
     const userAvatar = qs('#header-user-avatar');
 
+    const mobileDrawerAuth = qs('#mobile-drawer-auth');
+
     if (state.currentUser) {
       if (guestNav) {
         guestNav.setAttribute('hidden', '');
@@ -3487,6 +3497,27 @@ CAPTAIN AMERICA: "For liberty and freedom! Keep moving forward, Bucky!"`
           adminMenuItem.setAttribute('hidden', '');
         }
       }
+
+      if (mobileDrawerAuth) {
+        const avatar = escapeHtml(state.currentUser.avatar_url || 'assets/img/avatar-user.jpg');
+        const uname = escapeHtml(state.currentUser.username || 'User');
+        const utier = escapeHtml(state.currentUser.tier || 'Creator');
+        mobileDrawerAuth.innerHTML = `
+          <div class="mobile-drawer-user-card">
+            <div class="mobile-drawer-user-info">
+              <img src="${avatar}" alt="${uname}" />
+              <div class="mobile-drawer-user-meta">
+                <strong>@${uname}</strong>
+                <span>${utier}</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn--ghost btn--sm" id="mobile-logout-btn">Sign Out</button>
+          </div>
+        `;
+        qs('#mobile-logout-btn')?.addEventListener('click', () => {
+          qs('#nav-logout-btn')?.click();
+        });
+      }
     } else {
       if (userNav) {
         userNav.setAttribute('hidden', '');
@@ -3495,6 +3526,12 @@ CAPTAIN AMERICA: "For liberty and freedom! Keep moving forward, Bucky!"`
       if (guestNav) {
         guestNav.removeAttribute('hidden');
         guestNav.style.display = 'flex';
+      }
+      if (mobileDrawerAuth) {
+        mobileDrawerAuth.innerHTML = `
+          <a href="login.html" class="btn btn--ghost" id="mobile-login-btn">Sign In</a>
+          <a href="signup.html" class="btn btn--primary" id="mobile-signup-btn">Join Free</a>
+        `;
       }
     }
   }
@@ -3513,7 +3550,15 @@ CAPTAIN AMERICA: "For liberty and freedom! Keep moving forward, Bucky!"`
           localStorage.setItem('pp_user', JSON.stringify(data.user));
           if (data.user.role === 'admin') {
             localStorage.setItem('pp_admin_auth', 'true');
+          } else {
+            localStorage.removeItem('pp_admin_auth');
           }
+          updateAuthUI();
+        } else if (data.success && !data.user) {
+          // Server session is authoritative: clear any stale local user
+          state.currentUser = null;
+          localStorage.removeItem('pp_user');
+          localStorage.removeItem('pp_admin_auth');
           updateAuthUI();
         }
       }).catch(() => {});
@@ -3547,13 +3592,12 @@ CAPTAIN AMERICA: "For liberty and freedom! Keep moving forward, Bucky!"`
       document.body.classList.remove('no-scroll');
     };
 
+    // Nav buttons navigate to standalone auth pages
     navLoginBtn?.addEventListener('click', (e) => {
-      e.preventDefault();
-      openAuthModal('login');
+      // Allow natural <a href="login.html"> navigation
     });
     navSignupBtn?.addEventListener('click', (e) => {
-      e.preventDefault();
-      openAuthModal('signup');
+      // Allow natural <a href="signup.html"> navigation
     });
     authClose?.addEventListener('click', closeAuthModal);
     authOverlay?.addEventListener('click', closeAuthModal);
@@ -3610,19 +3654,7 @@ CAPTAIN AMERICA: "For liberty and freedom! Keep moving forward, Bucky!"`
           return;
         }
       } catch (err) {
-        const fallbackUser = {
-          id: 1,
-          username: login.replace('@', ''),
-          email: `${login}@komicrew.app`,
-          role: 'creator',
-          tier: 'Creator',
-          avatar_url: 'assets/img/avatar-user.jpg'
-        };
-        state.currentUser = fallbackUser;
-        localStorage.setItem('pp_user', JSON.stringify(fallbackUser));
-        updateAuthUI();
-        closeAuthModal();
-        showToast(`Welcome back, @${fallbackUser.username}! 👋`, 'success');
+        showToast('Server unavailable. Please try again later.', 'error');
       }
     });
 
@@ -3657,19 +3689,7 @@ CAPTAIN AMERICA: "For liberty and freedom! Keep moving forward, Bucky!"`
           return;
         }
       } catch (err) {
-        const fallbackUser = {
-          id: Math.floor(Math.random() * 1000) + 10,
-          username: username.replace('@', ''),
-          email: email,
-          role: role,
-          tier: role === 'creator' ? 'Creator' : 'Free',
-          avatar_url: 'assets/img/avatar-user.jpg'
-        };
-        state.currentUser = fallbackUser;
-        localStorage.setItem('pp_user', JSON.stringify(fallbackUser));
-        updateAuthUI();
-        closeAuthModal();
-        showToast(`Account created! Welcome, @${fallbackUser.username}! 🚀`, 'success', 4000);
+        showToast('Server unavailable. Please try again later.', 'error');
       }
     });
 
@@ -3687,21 +3707,11 @@ CAPTAIN AMERICA: "For liberty and freedom! Keep moving forward, Bucky!"`
     });
 
     qs('#social-google-btn')?.addEventListener('click', () => {
-      const demoUser = { id: 99, username: 'google_user', email: 'user@gmail.com', role: 'creator', tier: 'Pro', avatar_url: 'assets/img/avatar-user.jpg' };
-      state.currentUser = demoUser;
-      localStorage.setItem('pp_user', JSON.stringify(demoUser));
-      updateAuthUI();
-      closeAuthModal();
-      showToast('Signed in with Google! 🌐', 'success');
+      showToast('Google sign-in coming soon! Please use email login.', 'info');
     });
 
     qs('#social-discord-btn')?.addEventListener('click', () => {
-      const demoUser = { id: 101, username: 'discord_creator', email: 'creator@discord.gg', role: 'creator', tier: 'Creator', avatar_url: 'assets/img/avatar-user.jpg' };
-      state.currentUser = demoUser;
-      localStorage.setItem('pp_user', JSON.stringify(demoUser));
-      updateAuthUI();
-      closeAuthModal();
-      showToast('Signed in with Discord! 💬', 'success');
+      showToast('Discord sign-in coming soon! Please use email login.', 'info');
     });
   }
 

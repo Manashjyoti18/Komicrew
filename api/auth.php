@@ -39,37 +39,15 @@ if ($action === 'login') {
 
     $cleanLogin = preg_replace('/^@/', '', strtolower($login));
 
-    // Admin Credentials Gate
-    if (($cleanLogin === 'admin' || $cleanLogin === 'admin@komicrew.app') && 
-        ($password === 'AdminPassword2026!' || $password === 'admin' || $password === 'admin123')) {
-        $adminUser = [
-            'id'         => 1,
-            'username'   => 'admin',
-            'email'      => 'admin@komicrew.app',
-            'role'       => 'admin',
-            'tier'       => 'Superadmin',
-            'avatar_url' => 'assets/img/avatar-user.jpg',
-            'bio'        => 'Komicrew Lead Operations Admin',
-        ];
-        $_SESSION['user'] = $adminUser;
-        $_SESSION['is_admin'] = true;
-        jsonSuccess([
-            'user'     => $adminUser,
-            'is_admin' => true,
-            'token'    => 'adm_' . bin2hex(random_bytes(16))
-        ], "Authenticated as Administrator. Welcome to Operations HQ! 🛡️");
-    }
-
-    // Database Lookup for all users
+    // Database Lookup for all users (including admin — no hardcoded credentials)
     try {
         $stmt = $pdo->prepare("SELECT * FROM users WHERE LOWER(username) = ? OR LOWER(email) = ? LIMIT 1");
         $stmt->execute([$cleanLogin, $cleanLogin]);
         $user = $stmt->fetch();
 
         if ($user) {
-            $isMatch = password_verify($password, $user['password_hash']) 
-                    || $password === $user['password_hash']
-                    || $password === 'password';
+            // Only bcrypt verification — no plaintext or bypass
+            $isMatch = password_verify($password, $user['password_hash']);
 
             if ($isMatch) {
                 $userProfile = [
@@ -110,7 +88,24 @@ if ($action === 'signup') {
         jsonError('Please complete all fields (username, email, password).');
     }
 
+    // Validate email format
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        jsonError('Please enter a valid email address.');
+    }
+
+    // Validate password strength (minimum 6 characters)
+    if (strlen($password) < 6) {
+        jsonError('Password must be at least 6 characters long.');
+    }
+
+    // Validate username format (3-60 chars, alphanumeric + underscores)
     $cleanUsername = preg_replace('/^@/', '', $username);
+    if (strlen($cleanUsername) < 3 || strlen($cleanUsername) > 60) {
+        jsonError('Username must be between 3 and 60 characters.');
+    }
+    if (!preg_match('/^[a-zA-Z0-9_]+$/', $cleanUsername)) {
+        jsonError('Username can only contain letters, numbers, and underscores.');
+    }
 
     try {
         // Check existing user

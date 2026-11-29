@@ -3566,6 +3566,12 @@ ul, ol {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
+}
+#nav-login-btn,
+#nav-signup-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .auth-modal-container {
@@ -5417,13 +5423,31 @@ ul, ol {
 [data-theme="light"] .theme-icon--sun  { display: block; }
 [data-theme="light"] .theme-icon--moon { display: none; }
 
-/* Keep the toggle button from overflowing its container */
+/* Keep the toggle button clearly visible and from overflowing its container */
 #theme-toggle {
   flex-shrink: 0;
   width: 40px;
   height: 40px;
   min-width: 40px;
   overflow: visible;
+  color: #F8FAFC;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+}
+#theme-toggle:hover {
+  border-color: var(--pop-yellow);
+  color: var(--pop-yellow);
+  background: rgba(255, 214, 10, 0.12);
+}
+[data-theme="light"] #theme-toggle {
+  color: #111827;
+  background: rgba(17, 24, 39, 0.06);
+  border: 1.5px solid rgba(17, 24, 39, 0.22);
+}
+[data-theme="light"] #theme-toggle:hover {
+  border-color: #111827;
+  background: rgba(17, 24, 39, 0.12);
 }
 #theme-toggle svg {
   pointer-events: none;
@@ -6091,6 +6115,48 @@ ul, ol {
   }
   .mobile-drawer-close-btn:active {
     transform: scale(0.95) !important;
+  }
+  .mobile-drawer-user-card {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 13px;
+  }
+  .mobile-drawer-user-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .mobile-drawer-user-info img {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--pop-yellow);
+  }
+  .mobile-drawer-user-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .mobile-drawer-user-meta strong {
+    color: #fff;
+    font-size: 0.92rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-drawer-user-meta span {
+    color: var(--pop-yellow);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
   }
   .mobile-drawer-auth {
     display: flex !important;

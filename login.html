@@ -164,18 +164,7 @@
         showToast(data.error || 'Invalid credentials.', 'error');
       }
     } catch (e) {
-      // Fallback local login
-      const fallbackUser = {
-        id: 1,
-        username: login.replace('@', ''),
-        email: `${login}@komicrew.app`,
-        role: 'creator',
-        tier: 'Creator',
-        avatar_url: 'assets/img/avatar-user.jpg'
-      };
-      localStorage.setItem('pp_user', JSON.stringify(fallbackUser));
-      showToast(`Welcome back, @${fallbackUser.username}! 👋`, 'success');
-      setTimeout(() => { window.location.href = 'index.html'; }, 900);
+      showToast('Server unavailable. Please try again later.', 'error');
     }
   }
 
@@ -191,17 +180,11 @@
   });
 
   googleBtn?.addEventListener('click', () => {
-    const demo = { id: 99, username: 'google_creator', email: 'user@gmail.com', role: 'creator', tier: 'Pro', avatar_url: 'assets/img/avatar-user.jpg' };
-    localStorage.setItem('pp_user', JSON.stringify(demo));
-    showToast('Signed in with Google! 🌐', 'success');
-    setTimeout(() => { window.location.href = 'index.html'; }, 900);
+    showToast('Google sign-in coming soon! Please use email login.', 'info');
   });
 
   discordBtn?.addEventListener('click', () => {
-    const demo = { id: 101, username: 'discord_artist', email: 'creator@discord.gg', role: 'creator', tier: 'Creator', avatar_url: 'assets/img/avatar-user.jpg' };
-    localStorage.setItem('pp_user', JSON.stringify(demo));
-    showToast('Signed in with Discord! 💬', 'success');
-    setTimeout(() => { window.location.href = 'index.html'; }, 900);
+    showToast('Discord sign-in coming soon! Please use email login.', 'info');
   });
 })();
 </script>
