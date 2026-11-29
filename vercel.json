@@ -1,7 +1,5 @@
 {
-  "functions": {
-    "api/*.php": {
-      "runtime": "vercel-php@0.9.0"
-    }
-  }
+  "rewrites": [
+    { "source": "/api/auth.php", "destination": "/api/auth" }
+  ]
 }
