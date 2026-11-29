@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    { "source": "/api/auth.php", "destination": "/api/auth" }
+    { "source": "/api/auth.php", "destination": "/api/v_auth" }
   ]
 }
